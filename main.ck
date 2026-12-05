@@ -1,4 +1,4 @@
-@import {"defs.ck", "globals.ck", "scoreParser.ck", "scoreManager.ck"}
+@import {"defs.ck", "clock.ck", "globals.ck", "scoreParser.ck", "scoreManager.ck"}
 @import "./lights/lightManager.ck"
 @import "./graphics/mainMenu.ck"
 
@@ -20,6 +20,7 @@ me.yield();
 
 // Playback + audio handling
 ScoreManager scoreManager();
+Clock clock();
 
 
 // Lights handling
@@ -64,5 +65,6 @@ while (running) {
 // Cleanup and exit
 if (enableLights) {
     scoreManager.close();
+    clock.close();
     lightManager.close();
 }

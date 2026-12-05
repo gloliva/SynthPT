@@ -116,7 +116,7 @@ public class MainMenu extends Base {
                     0 => this.playIconIdx;
                     Events.scorePlayerEvent.set(Events.scorePlayerEvent.PAUSE);
                 }
-                Events.scorePlayerEvent.signal();
+                Events.scorePlayerEvent.broadcast();
 
                 this.playToggle => this.prevPlayToggle;
             }
@@ -133,7 +133,7 @@ public class MainMenu extends Base {
 
             if (nextClicked) {
                 Events.scorePlayerEvent.set(Events.scorePlayerEvent.NEXT);
-                Events.scorePlayerEvent.signal();
+                Events.scorePlayerEvent.broadcast();
             }
 
             // Prev button
@@ -148,7 +148,7 @@ public class MainMenu extends Base {
 
             if (prevClicked) {
                 Events.scorePlayerEvent.set(Events.scorePlayerEvent.PREV);
-                Events.scorePlayerEvent.signal();
+                Events.scorePlayerEvent.broadcast();
             }
 
             // Seek bar slider

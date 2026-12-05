@@ -45,6 +45,12 @@ public class Score {
         this.json.getInt("numVoices") => this.numVoices;
         this.json.getInt("bpm") => this.bpm;
         this.bpm => this.score.bpm;
+        Events.clockTempoEvent.signalTempo(this.bpm);
+
+        1 => int numRestMeasures;
+        if (this.json.has("restMeasures")) {
+            this.json.getInt("restMeasure") => numRestMeasures;
+        }
 
         // Parse voices
         int startChan;
@@ -125,11 +131,14 @@ public class Score {
                     parts[voice].add(measure.copy());
                 }
             }
-            // Add a rest measure at the end
-            ezMeasure restMeasure;
-            restMeasure.pitches("r");
-            restMeasure.rhythms("w");
-            parts[voice].add(restMeasure);
+
+            // Add rest measure(s) at the end
+            repeat (numRestMeasures) {
+                ezMeasure restMeasure;
+                restMeasure.pitches("r");
+                restMeasure.rhythms("w");
+                parts[voice].add(restMeasure);
+            }
         }
 
         // Add parts to score

@@ -65,10 +65,21 @@ public class SeekerChangeEvent extends Event {
 }
 
 
+public class ClockTempoEvent extends Event {
+    float tempo;
+
+    fun void signalTempo(float tempo) {
+        tempo => this.tempo;
+        this.broadcast();
+    }
+}
+
+
 public class Events {
     static ScorePlayerEvent scorePlayerEvent;
     static ScoreInfoEvent scoreInfoEvent;
     static PlayToggleEvent playToggleEvent;
     static ScorePosEvent scorePosEvent;
     static SeekerChangeEvent seekerChangeEvent;
+    static ClockTempoEvent clockTempoEvent;
 }
