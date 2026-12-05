@@ -1,5 +1,5 @@
 @import {"base.ck", "events.ck", "logger.ck", "scoreParser.ck", "utils.ck"}
-@import "smuck"
+@import {"HashMap", "smuck"}
 
 public class ScoreManager extends Base {
     -1 => int PREV_SCORE;
@@ -13,6 +13,7 @@ public class ScoreManager extends Base {
     string scoreFiles[];
 
     FileIO fio;
+    HashMap @ metadata;
 
     // Lighting parameters
     int noteColorMap[];
@@ -33,7 +34,33 @@ public class ScoreManager extends Base {
 
         if (this.fio.isDir()) {
             dirName => this.openDirName;
-            this.fio.dirList() @=> this.scoreFiles;
+
+            // Check for Metadata file
+            true => int useDirList;
+            this.fio.dirList() @=> string dirFiles[];
+
+            if (Utils.inList("meta.json", dirFiles)) {
+                HashMap.fromJsonFile(Utils.joinPath(this.openDirName, "meta.json")) @=> this.metadata;
+                if (this.metadata != null && this.metadata.has("order")) {
+                    Logger.debug("Using meta.json file for track order");
+                    this.metadata.get("order") @=> HashMap trackOrder;
+
+                    string scoreFiles[0];
+                    for (int i; i < trackOrder.intKeys().size(); i++) {
+                        if (Utils.inList(trackOrder.getStr(i), dirFiles)) {
+                            scoreFiles << trackOrder.getStr(i);
+                        }
+                    }
+
+                    false => useDirList;
+                    scoreFiles @=> this.scoreFiles;
+                }
+            }
+
+            if (useDirList) {
+                Logger.debug("Using dir list for track order");
+                this.fio.dirList() @=> this.scoreFiles;
+            }
         } else {
             // Single file, split up directory and filename
             dirName.rfind("/") => int slashIdx;

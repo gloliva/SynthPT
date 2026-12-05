@@ -6,4 +6,12 @@ public class Utils {
 
         return prefix + filename;
     }
+
+    fun static int inList(string item, string list[]) {
+        for (string elem : list) {
+            if (item == elem) return true;
+        }
+
+        return false;
+    }
 }
