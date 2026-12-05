@@ -15,6 +15,7 @@ public class Score {
     CVInstrument instruments[0];
 
     // error checking
+    0 => int loaded;
     1 => int good;
 
     int _noteID;
@@ -22,10 +23,22 @@ public class Score {
 
     fun void parse(string file) {
         // Reset everything
+        0 => this.loaded;
         new ezScore() @=> this.score;
         this.instruments.reset();
 
         HashMap.fromJsonFile(file) @=> this.json;
+
+        // Validation
+        if (this.json == null) {
+            Logger.error("Unable to parse file: " + file);
+            0 => this.good;
+            return;
+        } else if (this.json.size() == 0) {
+            Logger.error("Issue parsing file \"" + file + "\", is it valid JSON?");
+            0 => this.good;
+            return;
+        }
 
         // Parse global score params
         this.json.getStr("name") => this.name;
@@ -97,7 +110,7 @@ public class Score {
                     if (namedMeasures.isInMap(id)) {
                         namedMeasures[id] @=> measure;
                     } else {
-                        Logger.warn("[Part " + partName + ", Measure " + measureIdx + "] Measure does not have Notes, and measure name " + id + " does not already exist.");
+                        Logger.warn("[Part " + partName + ", Measure " + measureIdx + "] Measure does not have Notes, and measure name " + id + " does not alloaded exist.");
                         continue;
                     }
                 } else {
@@ -121,6 +134,7 @@ public class Score {
 
         // Add parts to score
         this.score.add(parts);
+        1 => this.loaded;
     }
 
     fun ezMeasure _parseMeasure(HashMap measureJson) {

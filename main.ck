@@ -31,9 +31,6 @@ if (enableLights) {
     scoreManager.setNoteColorMap(lightManager.noteColorMap);
 }
 
-// Load files
-scoreManager.openDirectory("./scores");
-
 
 // Wait for close events + cleanup on exit
 1 => int running;
@@ -45,12 +42,22 @@ fun void handleWindowClose() {
 } spork ~ handleWindowClose();
 
 
+GWindow.files() @=> string files[];
 while (running) {
+    GG.nextFrame() => now;
+
     if (GWindow.keyDown(GWindow.KEY_ESCAPE)) {
         0 => running;
     }
 
-    GG.nextFrame() => now;
+    // detect when files are dropped onto this window
+    if (GWindow.files() != files) {
+        GWindow.files() @=> files;
+
+        for (auto filepath : files) {
+          scoreManager.openDirectory(filepath);
+        }
+    }
 }
 
 

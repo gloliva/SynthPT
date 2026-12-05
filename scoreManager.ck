@@ -26,22 +26,38 @@ public class ScoreManager extends Base {
     }
 
     fun void openDirectory(string dirName) {
-        if (!fio.open(dirName)) {
+        if (!this.fio.open(dirName)) {
             Logger.error("Unable to open directory: " + dirName);
             return;
         }
 
-        dirName => this.openDirName;
+        if (this.fio.isDir()) {
+            dirName => this.openDirName;
+            this.fio.dirList() @=> this.scoreFiles;
+        } else {
+            // Single file, split up directory and filename
+            dirName.rfind("/") => int slashIdx;
+            if (slashIdx == -1) {
+                Logger.error("Not a valid filename: " + dirName);
+                return;
+            }
 
-        this.fio.dirList() @=> scoreFiles;
+            dirName.substring(slashIdx + 1) => string filename;
+            dirName.substring(0, slashIdx) => this.openDirName;
+            [filename] @=> this.scoreFiles;
+            Logger.debug("Dir: " + this.openDirName + ", Filename: " + filename);
+        }
 
-        if (scoreFiles.size() < 1) {
+        if (this.scoreFiles.size() < 1) {
             Logger.warn("Empty directory: " + this.openDirName);
             return;
         }
 
-        // TODO: add validation for file, make sure its JSON
-        this.currScore.parse(Utils.joinPath(this.openDirName, scoreFiles[this.currScoreIdx]));
+        this.currScore.parse(Utils.joinPath(this.openDirName, this.scoreFiles[this.currScoreIdx]));
+        if (!this.currScore.good) {
+            return;
+        }
+
         Events.scoreInfoEvent.set(this.currScore.name, this.currScore.durationSecs());
         Events.scoreInfoEvent.broadcast();
 
@@ -159,12 +175,14 @@ public class ScoreManager extends Base {
 
     fun void scorePosTracker() {
         while (true) {
-            if (this.player.isPlaying()) {
-                Events.scorePosEvent.set(this.player.pos(), this.player.endPos());
-                Events.scorePosEvent.signal();
-            } else {
-                if (this.player.pos() >= this.player.endPos()) {
-                    this.next();
+            if (this.currScore.loaded) {
+                if (this.player.isPlaying()) {
+                    Events.scorePosEvent.set(this.player.pos(), this.player.endPos());
+                    Events.scorePosEvent.signal();
+                } else {
+                    if (this.player.pos() >= this.player.endPos()) {
+                        this.next();
+                    }
                 }
             }
 
