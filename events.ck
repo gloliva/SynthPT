@@ -27,6 +27,16 @@ public class ScoreInfoEvent extends Event {
 public class PlayToggleEvent extends Event {
     int val;
 
+    fun void signalOn() {
+        1 => this.val;
+        this.broadcast();
+    }
+
+    fun void signalOff() {
+        0 => this.val;
+        this.broadcast();
+    }
+
     fun void set(int val) {
         val => this.val;
     }

@@ -28,6 +28,14 @@
             "redChannel": 2,
             "maxBrightness": 127,
             "lightType": 1
+        },
+        {
+            "dmxChannel": 26,
+            "numChannels": 7,
+            "masterChannel": 1,
+            "redChannel": 2,
+            "maxBrightness": 127,
+            "lightType": 1
         }
     ]
 }

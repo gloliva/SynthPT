@@ -19,9 +19,10 @@ public class ScoreManager extends Base {
 
     fun @construct() {
         spork ~ this.run() @=> Shred runShred;
+        spork ~ this.keyHandling() @=> Shred keyHandlingShred;
         spork ~ this.scorePosTracker() @=> Shred scorePosTrackerShred;
         spork ~ this.updateScorePos() @=> Shred updateScorePosShred;
-        this.addShreds([runShred, scorePosTrackerShred, updateScorePosShred]);
+        this.addShreds([runShred, keyHandlingShred, scorePosTrackerShred, updateScorePosShred]);
     }
 
     fun void openDirectory(string dirName) {
@@ -62,9 +63,26 @@ public class ScoreManager extends Base {
             } else if (Events.scorePlayerEvent.eventType == ScorePlayerEvent.NEXT) {
                 this.next();
             } else if (Events.scorePlayerEvent.eventType == ScorePlayerEvent.PREV) {
-                <<< "we are here, no?" >>>;
                 this.prev();
             }
+        }
+    }
+
+    fun void keyHandling() {
+        while (true) {
+            if (GWindow.keyDown(GWindow.KEY_SPACE)) {
+                if (this.player.isPlaying()) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            } else if (GWindow.keyDown(GWindow.KEY_RIGHT)) {
+                this.next();
+            } else if (GWindow.keyDown(GWindow.KEY_LEFT)) {
+                this.prev();
+            }
+
+            GG.nextFrame() => now;
         }
     }
 
@@ -72,6 +90,7 @@ public class ScoreManager extends Base {
         if (!this.player.isPlaying()) {
             <<< "Play the piece?" >>>;
             this.player.play();
+            Events.playToggleEvent.signalOn();
         }
     }
 
@@ -79,6 +98,7 @@ public class ScoreManager extends Base {
         if (this.player.isPlaying()) {
             <<< "PAUSE PAUSE the piece?" >>>;
             this.player.pause();
+            Events.playToggleEvent.signalOff();
         }
     }
 
@@ -89,6 +109,7 @@ public class ScoreManager extends Base {
 
         this.updateCurrentScore(this.NEXT_SCORE);
         this.player.play();
+        Events.playToggleEvent.signalOn();
     }
 
     fun void prev() {
@@ -97,21 +118,18 @@ public class ScoreManager extends Base {
                 this.player.stop();
                 0 => this.player.pos;
 
-                Events.playToggleEvent.set(1);
-                Events.playToggleEvent.signal();
+                Events.playToggleEvent.signalOn();
                 this.player.play();
             } else {
                 0 => this.player.pos;
-                Events.playToggleEvent.set(0);
-                Events.playToggleEvent.signal();
+                Events.playToggleEvent.signalOff();
 
                 Events.scorePosEvent.set(0., this.player.endPos());
                 Events.scorePosEvent.signal();
             }
         } else {
             this.updateCurrentScore(this.PREV_SCORE);
-            Events.playToggleEvent.set(1);
-            Events.playToggleEvent.signal();
+            Events.playToggleEvent.signalOn();
             this.player.play();
         }
     }
