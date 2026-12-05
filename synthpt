@@ -2,30 +2,79 @@
 #
 # Launch the synth performance tool.
 #
-# Usage: ./run.sh [-l]
-#   -l   enable LED lights (passes main.ck:1); default is disabled (main.ck:0)
+# Usage: ./synthpt [-l|--leds] [-v|--verbose] [-t|--test] [--dry] [-h|--help]
 
 usage() {
-    echo "Usage: $0 [-l]" >&2
-    echo "  -l   enable LED lights" >&2
-    echo "  -l   enable LED lights" >&2
+    echo "Usage: $0 [-l|--leds] [-v|--verbose] [-t|--test] [--dry] [-h|--help]" >&2
+    echo "  -l, --leds      enable LED lights" >&2
+    echo "  -v, --verbose   enable verbose output" >&2
+    echo "  -t, --test      use the BlackHole 16ch device instead of the ES-8" >&2
+    echo "      --dry       print the chuck command instead of running it" >&2
+    echo "  -h, --help      show this message" >&2
+}
+
+# Print the ChucK audio device number whose name matches $1 exactly,
+# by parsing `chuck --probe`. Prints nothing if no match is found.
+find_device_number() {
+    local name="$1"
+    chuck --probe 2>&1 | LC_ALL=C awk -v target="device name = \"${name}\"" '
+        /audio device:/ {
+            n = $0
+            gsub(/[^0-9]/, "", n)   # "------( audio device: 3 )------" -> "3"
+            num = n
+        }
+        index($0, target) {
+            print num
+            exit
+        }
+    '
 }
 
 LEDS=0
 VERBOSE=0
+DRYRUN=0
+TEST=0
 
-while getopts "lvh" opt; do
-    case "$opt" in
-        l) LEDS=1 ;;
-        v) VERBOSE=1 ;;
-        h) usage; exit 0 ;;
-        *) usage; exit 1 ;;
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -l|--leds)    LEDS=1 ;;
+        -v|--verbose) VERBOSE=1 ;;
+        -t|--test)    TEST=1 ;;
+        --dry)        DRYRUN=1 ;;
+        -h|--help)    usage; exit 0 ;;
+        --)           shift; break ;;
+        *)            echo "Unknown option: $1" >&2; usage; exit 1 ;;
     esac
+    shift
 done
 
-chuck \
-    --chugin:/Users/gloliva/workspace/scratch/chuck/ChucK-DMX/build/DMX.chug \
-    --dac:3 --out:16 \
-    --adc:3 --in:4 \
-    --srate:48000 \
+if [[ $TEST -eq 1 ]]; then
+    DEVICE_NAME="Existential Audio Inc.: BlackHole 16ch"
+else
+    DEVICE_NAME="Expert Sleepers Ltd: ES-8"
+fi
+
+DEVICE_NUM="$(find_device_number "$DEVICE_NAME")"
+
+if [[ -z "$DEVICE_NUM" ]]; then
+    echo "Error: could not find audio device \"${DEVICE_NAME}\" in 'chuck --probe' output." >&2
+    echo "Is it connected? Run 'chuck --probe' to see what ChucK can see." >&2
+    exit 1
+fi
+
+echo "Using audio device ${DEVICE_NUM}: ${DEVICE_NAME}" >&2
+
+CMD=(
+    chuck
+    --chugin:/Users/gloliva/workspace/scratch/chuck/ChucK-DMX/build/DMX.chug
+    --dac:"${DEVICE_NUM}" --out:16
+    --adc:"${DEVICE_NUM}" --in:4
+    --srate:48000
     "main.ck:${LEDS}:${VERBOSE}"
+)
+
+if [[ $DRYRUN -eq 1 ]]; then
+    printf '%q ' "${CMD[@]}"; echo
+else
+    "${CMD[@]}"
+fi
